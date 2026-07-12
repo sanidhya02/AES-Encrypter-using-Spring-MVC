@@ -19,12 +19,12 @@ public class CoachInventory {
         this.seats = new ArrayList<Seat>(seats);
     }
 
-    public int availableSeats(JourneySegment segment) {
+    public int availableSeats() {
         lock.lock();
         try {
             int count = 0;
             for (Seat seat : seats) {
-                if (seat.isAvailableFor(segment)) {
+                if (seat.getStatus() == SeatStatus.AVAILABLE) {
                     count++;
                 }
             }
@@ -34,13 +34,12 @@ public class CoachInventory {
         }
     }
 
-    public List<AllocatedSeat> lockAndAllocate(List<Passenger> passengers, JourneySegment segment,
-                                               SeatAllocationStrategy strategy) {
+    public List<Seat> lockAndAllocate(List<Passenger> passengers, SeatAllocationStrategy strategy) {
         lock.lock();
         try {
             List<Seat> available = new ArrayList<Seat>();
             for (Seat seat : seats) {
-                if (seat.isAvailableFor(segment)) {
+                if (seat.getStatus() == SeatStatus.AVAILABLE) {
                     available.add(seat);
                 }
             }
@@ -48,46 +47,31 @@ public class CoachInventory {
                 return Collections.emptyList();
             }
             List<Seat> selected = strategy.allocate(available, passengers);
-            List<AllocatedSeat> allocations = new ArrayList<AllocatedSeat>();
-            for (int i = 0; i < selected.size(); i++) {
-                Seat seat = selected.get(i);
+            for (Seat seat : selected) {
                 seat.lock();
-                allocations.add(new AllocatedSeat(passengers.get(i), seat, segment));
             }
-            return allocations;
+            return selected;
         } finally {
             lock.unlock();
         }
     }
 
-    public void confirm(String pnr, List<AllocatedSeat> allocatedSeats) {
+    public void confirm(List<Seat> allocatedSeats) {
         lock.lock();
         try {
-            for (AllocatedSeat allocatedSeat : allocatedSeats) {
-                allocatedSeat.getSeat().confirm(pnr, allocatedSeat.getPassenger().getPassengerId(),
-                        allocatedSeat.getSegment());
+            for (Seat seat : allocatedSeats) {
+                seat.confirm();
             }
         } finally {
             lock.unlock();
         }
     }
 
-    public void releaseLocks(List<AllocatedSeat> allocatedSeats) {
+    public void release(List<Seat> allocatedSeats) {
         lock.lock();
         try {
-            for (AllocatedSeat allocatedSeat : allocatedSeats) {
-                allocatedSeat.getSeat().releaseLock();
-            }
-        } finally {
-            lock.unlock();
-        }
-    }
-
-    public void release(String pnr, List<PassengerTicket> passengerTickets) {
-        lock.lock();
-        try {
-            for (PassengerTicket ticket : passengerTickets) {
-                ticket.getAllocatedSeat().release(pnr, ticket.getPassenger().getPassengerId());
+            for (Seat seat : allocatedSeats) {
+                seat.release();
             }
         } finally {
             lock.unlock();

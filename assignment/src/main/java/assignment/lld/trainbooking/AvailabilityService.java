@@ -11,14 +11,9 @@ public class AvailabilityService {
     }
 
     public Map<TravelClass, Integer> checkAvailability(String journeyId, Quota quota) {
-        TrainJourney journey = inventoryRepository.findJourney(journeyId);
-        return checkAvailability(journeyId, quota, journey.defaultSegment());
-    }
-
-    public Map<TravelClass, Integer> checkAvailability(String journeyId, Quota quota, JourneySegment segment) {
         Map<TravelClass, Integer> availability = new EnumMap<TravelClass, Integer>(TravelClass.class);
         for (CoachInventory inventory : inventoryRepository.findByJourneyAndQuota(journeyId, quota)) {
-            availability.put(inventory.getTravelClass(), inventory.availableSeats(segment));
+            availability.put(inventory.getTravelClass(), inventory.availableSeats());
         }
         return availability;
     }

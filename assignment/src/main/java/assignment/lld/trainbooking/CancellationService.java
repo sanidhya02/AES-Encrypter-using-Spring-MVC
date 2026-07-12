@@ -21,22 +21,20 @@ public class CancellationService {
             throw new IllegalStateException("Only confirmed bookings can be cancelled");
         }
 
-        List<PassengerTicket> ticketsToRelease;
+        List<Seat> seatsToRelease;
         if (request.isFullCancellation()) {
-            ticketsToRelease = new ArrayList<PassengerTicket>();
+            seatsToRelease = new ArrayList<Seat>();
             for (PassengerTicket ticket : booking.getPassengerTickets()) {
-                if (ticket.getStatus() == TicketStatus.CONFIRMED) {
-                    ticketsToRelease.add(ticket);
-                }
+                seatsToRelease.add(ticket.getAllocatedSeat());
             }
             booking.cancelAll();
         } else {
-            ticketsToRelease = booking.cancelPassengers(request.getPassengerIds());
+            seatsToRelease = booking.cancelPassengers(request.getPassengerIds());
         }
 
         CoachInventory inventory = inventoryRepository.findInventory(booking.getJourney().getJourneyId(),
                 booking.getTravelClass(), booking.getQuota());
-        inventory.release(booking.getPnr(), ticketsToRelease);
+        inventory.release(seatsToRelease);
         refundProcessor.refund(booking.getPnr(), booking.getFare());
         return bookingRepository.save(booking);
     }

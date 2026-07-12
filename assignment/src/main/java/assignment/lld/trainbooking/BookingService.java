@@ -18,15 +18,13 @@ public class BookingService {
 
     public Booking bookTicket(BookingRequest request) {
         TrainJourney journey = inventoryRepository.findJourney(request.getJourneyId());
-        JourneySegment segment = journey.segmentFor(request.getSourceStation(), request.getDestinationStation());
         Booking booking = new Booking(request.getUserId(), journey, request.getQuota(),
                 request.getTravelClass(), request.getFare());
         bookingRepository.save(booking);
 
         CoachInventory inventory = inventoryRepository.findInventory(request.getJourneyId(),
                 request.getTravelClass(), request.getQuota());
-        List<AllocatedSeat> allocatedSeats = inventory.lockAndAllocate(request.getPassengers(), segment,
-                seatAllocationStrategy);
+        List<Seat> allocatedSeats = inventory.lockAndAllocate(request.getPassengers(), seatAllocationStrategy);
         if (allocatedSeats.isEmpty()) {
             booking.markFailed();
             return bookingRepository.save(booking);
@@ -34,15 +32,15 @@ public class BookingService {
 
         PaymentResult payment = paymentProcessor.charge(request.getUserId(), request.getFare());
         if (!payment.isSuccessful()) {
-            inventory.releaseLocks(allocatedSeats);
+            inventory.release(allocatedSeats);
             booking.markFailed();
             return bookingRepository.save(booking);
         }
 
-        for (AllocatedSeat allocatedSeat : allocatedSeats) {
-            booking.addTicket(allocatedSeat.getPassenger(), allocatedSeat.getSeat(), allocatedSeat.getSegment());
+        for (int i = 0; i < request.getPassengers().size(); i++) {
+            booking.addTicket(request.getPassengers().get(i), allocatedSeats.get(i));
         }
-        inventory.confirm(booking.getPnr(), allocatedSeats);
+        inventory.confirm(allocatedSeats);
         booking.markConfirmed();
         return bookingRepository.save(booking);
     }

@@ -17,16 +17,6 @@ public class TrainJourney {
         this.destination = destination;
     }
 
-    public JourneySegment segmentFor(String passengerSource, String passengerDestination) {
-        String resolvedSource = passengerSource == null ? source : passengerSource;
-        String resolvedDestination = passengerDestination == null ? destination : passengerDestination;
-        return train.segmentFor(resolvedSource, resolvedDestination, journeyDate);
-    }
-
-    public JourneySegment defaultSegment() {
-        return segmentFor(source, destination);
-    }
-
     public String getJourneyId() {
         return journeyId;
     }

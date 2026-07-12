@@ -14,7 +14,7 @@ public class TrainSearchService {
     public List<TrainJourney> search(String source, String destination, LocalDate date) {
         List<TrainJourney> result = new ArrayList<TrainJourney>();
         for (TrainJourney journey : trainRepository.findByDate(date)) {
-            if (journey.getTrain().segmentFor(source, destination, date) != null) {
+            if (journey.getTrain().serves(source, destination)) {
                 result.add(journey);
             }
         }

@@ -25,8 +25,8 @@ public class Booking {
         this.fare = fare;
     }
 
-    public void addTicket(Passenger passenger, Seat seat, JourneySegment segment) {
-        passengerTickets.add(new PassengerTicket(passenger, seat, segment));
+    public void addTicket(Passenger passenger, Seat seat) {
+        passengerTickets.add(new PassengerTicket(passenger, seat));
     }
 
     public void markConfirmed() {
@@ -44,19 +44,19 @@ public class Booking {
         status = BookingStatus.CANCELLED;
     }
 
-    public List<PassengerTicket> cancelPassengers(Set<String> passengerIds) {
-        List<PassengerTicket> cancelledTickets = new ArrayList<PassengerTicket>();
+    public List<Seat> cancelPassengers(Set<String> passengerIds) {
+        List<Seat> releasedSeats = new ArrayList<Seat>();
         for (PassengerTicket ticket : passengerTickets) {
             if (passengerIds.contains(ticket.getPassenger().getPassengerId())
                     && ticket.getStatus() == TicketStatus.CONFIRMED) {
                 ticket.cancel();
-                cancelledTickets.add(ticket);
+                releasedSeats.add(ticket.getAllocatedSeat());
             }
         }
         if (allTicketsCancelled()) {
             status = BookingStatus.CANCELLED;
         }
-        return cancelledTickets;
+        return releasedSeats;
     }
 
     private boolean allTicketsCancelled() {

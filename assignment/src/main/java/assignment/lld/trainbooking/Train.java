@@ -1,7 +1,5 @@
 package assignment.lld.trainbooking;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,33 +15,17 @@ public class Train {
     }
 
     public boolean serves(String source, String destination) {
-        RouteStop sourceStop = findStop(source);
-        RouteStop destinationStop = findStop(destination);
-        return sourceStop != null && destinationStop != null
-                && destinationStop.getSequenceNumber() > sourceStop.getSequenceNumber();
-    }
-
-    public JourneySegment segmentFor(String source, String destination, LocalDate journeyDate) {
-        RouteStop sourceStop = findStop(source);
-        RouteStop destinationStop = findStop(destination);
-        if (sourceStop == null || destinationStop == null
-                || destinationStop.getSequenceNumber() <= sourceStop.getSequenceNumber()) {
-            return null;
-        }
-
-        LocalDateTime departure = sourceStop.departureDateTime(journeyDate);
-        LocalDateTime arrival = destinationStop.arrivalDateTime(journeyDate);
-        return new JourneySegment(source, destination, sourceStop.getSequenceNumber(),
-                destinationStop.getSequenceNumber(), departure, arrival);
-    }
-
-    private RouteStop findStop(String stationCode) {
-        for (RouteStop stop : routeStops) {
-            if (stop.getStationCode().equals(stationCode)) {
-                return stop;
+        int sourceIndex = -1;
+        int destinationIndex = -1;
+        for (int i = 0; i < routeStops.size(); i++) {
+            if (routeStops.get(i).getStationCode().equals(source)) {
+                sourceIndex = i;
+            }
+            if (routeStops.get(i).getStationCode().equals(destination)) {
+                destinationIndex = i;
             }
         }
-        return null;
+        return sourceIndex >= 0 && destinationIndex > sourceIndex;
     }
 
     public String getTrainNumber() {

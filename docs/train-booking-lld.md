@@ -44,35 +44,6 @@ classDiagram
         +String trainNumber
         +String name
         +List~RouteStop~ routeStops
-        +segmentFor(source, destination, journeyDate) JourneySegment
-    }
-
-    class RouteStop {
-        +String stationCode
-        +int sequenceNumber
-        +int dayOffsetFromJourneyStart
-        +LocalTime arrivalTime
-        +LocalTime departureTime
-        +arrivalDateTime(journeyDate) LocalDateTime
-        +departureDateTime(journeyDate) LocalDateTime
-    }
-
-    class JourneySegment {
-        +String sourceStation
-        +String destinationStation
-        +int sourceSequence
-        +int destinationSequence
-        +LocalDateTime departureDateTime
-        +LocalDateTime arrivalDateTime
-        +overlaps(other) boolean
-    }
-
-    class SeatOccupancy {
-        +String pnr
-        +String passengerId
-        +JourneySegment segment
-        +blocks(requestedSegment) boolean
-        +release() void
     }
 
     class TrainJourney {
@@ -89,21 +60,19 @@ classDiagram
         +Quota quota
         +List~Seat~ seats
         +ReentrantLock lock
-        +availableSeats(segment) int
-        +lockAndAllocate(passengers, segment, strategy) List~AllocatedSeat~
-        +release(pnr, passengerTickets) void
+        +availableSeats() int
+        +lockAndAllocate(count, strategy) List~Seat~
+        +release(seats) void
     }
 
     class Seat {
         +String coachNumber
         +String seatNumber
         +BerthType berthType
-        +List~SeatOccupancy~ occupancies
         +SeatStatus status
-        +isAvailableFor(segment) boolean
         +lock() void
-        +confirm(pnr, passengerId, segment) void
-        +release(pnr, passengerId) void
+        +confirm() void
+        +release() void
     }
 
     class Booking {
@@ -180,10 +149,6 @@ classDiagram
     TrainBookingSystem --> CancellationService
     TrainSearchService --> Train
     TrainJourney --> Train
-    Train --> RouteStop
-    Train --> JourneySegment
-    Seat --> SeatOccupancy
-    SeatOccupancy --> JourneySegment
     TrainJourney --> CoachInventory
     CoachInventory --> Seat
     BookingService --> Booking
@@ -207,10 +172,9 @@ classDiagram
 - **Cancel ticket:** `CancellationService` supports full or passenger-level cancellation and releases seats for refund processing.
 
 ### Rules & Transitions
-- **Inventory locking:** each `CoachInventory` owns a `ReentrantLock`; allocation and release occur inside the lock. Availability is checked for the requested source-to-destination `JourneySegment`, not for the whole train journey.
+- **Inventory locking:** each `CoachInventory` owns a `ReentrantLock`; allocation and release occur inside the lock.
 - **Booking status:** `INITIATED -> CONFIRMED`, `INITIATED -> FAILED`, and `CONFIRMED -> CANCELLED`.
 - **Quota allocation:** inventory is partitioned by `Quota` (`GENERAL`, `TATKAL`) and `TravelClass`.
-- **Trips longer than 24 hours:** `RouteStop.dayOffsetFromJourneyStart` resolves arrival/departure times against the journey date, so a stop at `00:30` on day 2 is distinct from `00:30` on day 0. Seats are released segment-by-segment at cancellation and can be reused for non-overlapping later segments.
 
 ### Scope Boundaries
 - **In scope:** domain model, state transitions, seat allocation, concurrency-safety strategy, and extension interfaces.
